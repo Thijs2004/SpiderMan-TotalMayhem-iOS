@@ -181,7 +181,12 @@ void *elf_tls_block(ElfImage *img) {
     return (void *)(tp + 8 * img->tlskey0);
 }
 
+// Once per thread: JNI AttachCurrentThread calls this too, and a second run would reset the thread's
+// variables (the runtime keeps the guest thread id there).
 void elf_tls_thread_init(void) {
+    static __thread int done;
+    if (done) return;
+    done = 1;
     for (int i = 0; i < g_nimages; i++) {
         ElfImage *img = &g_images[i];
         if (!img->tls) continue;

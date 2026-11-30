@@ -264,6 +264,14 @@ static clockid_t clk(int id) {
     }
     return CLOCK_MONOTONIC;
 }
+// bionic's struct timeval is two longs; Darwin's tv_usec is an int followed by padding.
+struct b_timeval { int64_t sec, usec; };
+static int b_gettimeofday(struct b_timeval *tv, void *tz) {
+    struct timeval t;
+    int r = gettimeofday(&t, tz);
+    if (tv) { tv->sec = t.tv_sec; tv->usec = t.tv_usec; }
+    return r;
+}
 static int b_clock_gettime(int id, struct timespec *ts) { return clock_gettime(clk(id), ts); }
 
 struct b_utsname { char sysname[65], nodename[65], release[65], version[65], machine[65], domainname[65]; };
@@ -715,7 +723,7 @@ static const Entry g_libc[] = {
     W(dladdr), W(dlerror), W(dlopen), W(dlsym), W(epoll_create), W(epoll_ctl), W(epoll_wait), D(exit), D(exp), D(expf),
     W(fclose), A(fcntl), D(fdopen), W(fflush), W(fgetc), W(fgets), W(fgetwc), D(fmod), D(fmodf), W(fopen), A(fprintf), W(fputc),
     W(fputs), W(fputwc), W(fread), D(free), D(freelocale), D(frexp), W(fseek), W(fstat), D(fsync), W(ftell), D(ftruncate), W(fwrite),
-    W(getauxval), D(getcwd), D(getegid), D(getenv), D(geteuid), D(getgid), D(getpid), W(gettid), D(gettimeofday), D(getuid),
+    W(getauxval), D(getcwd), D(getegid), D(getenv), D(geteuid), D(getgid), D(getpid), W(gettid), W(gettimeofday), D(getuid),
     D(gmtime_r), D(inet_addr), D(inet_ntoa), D(iswctype), D(iswlower_l), D(ldexp), D(localtime_r), D(log10), D(log10f), D(log),
     D(logf), D(lrand48), D(lseek), D(malloc), W(mbrlen), W(mbrtowc), W(mbsnrtowcs), W(mbsrtowcs), D(mbstowcs), D(mbtowc), D(memchr),
     D(memcmp), D(memcpy), D(memmem), D(memmove), D(memset), W(mkdir), D(mkstemp), D(mktime), W(mmap), D(modf), D(modff), W(mprotect),
